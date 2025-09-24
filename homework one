@@ -1,0 +1,68 @@
+library(dplyr)
+
+compustat = read.csv("compustat_food_bev.csv")
+
+dpz <- compustat[compustat$tic == "DPZ", ]
+
+dpz$datadate <- as.Date(dpz$datadate, format="%d/%m/%Y")
+dpz <- dpz[order(dpz$datadate), ]
+
+# 1 Daily return
+dpz$return_daily <- c(NA, (dpz$prccd[-1] - dpz$prccd[-nrow(dpz)]) / dpz$prccd[-nrow(dpz)])
+
+# 2 Volume change
+dpz$change_volume <- c(NA, dpz$cshtrd[-1] - dpz$cshtrd[-nrow(dpz)])
+
+# 3 Close–open change
+dpz$change_close_open <- dpz$prccd - dpz$prcod
+
+# 4 MFV
+dpz$MFV <- (((dpz$prccd - dpz$prcld) - (dpz$prchd - dpz$prccd)) / (dpz$prchd - dpz$prcld)) * dpz$cshtrd
+
+# Load lubridate for working with dates
+library(lubridate)
+
+# Make sure datadate is a proper Date object
+dpz$datadate <- as.Date(dpz$datadate, format="%Y-%m-%d")
+
+# 5. Month column
+dpz$month <- month(dpz$datadate)
+
+# 6. Add year column
+dpz$year <- year(dpz$datadate)
+
+# 7. Total trading volume in June 2023
+total_volume_june23 <- sum(dpz$cshtrd[dpz$month == 6 & dpz$year == 2023], na.rm = TRUE)
+print(total_volume_june23)
+
+# 8. Mean daily return over entire period
+mean_return <- mean(dpz$return_daily, na.rm = TRUE)
+print(mean_return)
+
+# 9. Date with the largest positive high price
+max_high_index <- which.max(dpz$prchd)  # prchd = daily high price
+date_max_high <- dpz$datadate[max_high_index]
+print(date_max_high)
+
+# 10. Date with the largest positive daily return
+max_return_index <- which.max(dpz$return_daily)
+date_max_return <- dpz$datadate[max_return_index]
+print(date_max_return)
+
+# new dataframe
+# New dataframe with all required columns
+dpz_final <- data.frame(
+  datadate = dpz$datadate,
+  return_daily = dpz$return_daily,
+  change_volume = dpz$change_volume,
+  change_close_open = dpz$change_close_open,
+  MFV = dpz$MFV,
+  month = dpz$month,
+  year = dpz$year
+)
+
+# Show the first few rows
+head(dpz_final)
+
+print("On July 22, 2021, Domino's Pizza reported its Q2 2021 financial results, which beat Wall Street estimates, leading to a significant rise in its stock price.")
+print("Domino's may have had high daily return due to it being NYE.")
